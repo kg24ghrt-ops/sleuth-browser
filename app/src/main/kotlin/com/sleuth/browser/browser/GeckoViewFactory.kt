@@ -8,7 +8,6 @@ import org.mozilla.geckoview.GeckoRuntime
 import org.mozilla.geckoview.GeckoSession
 import org.mozilla.geckoview.GeckoSessionSettings
 import org.mozilla.geckoview.GeckoView
-import org.mozilla.geckoview.WebExtensionController
 import org.mozilla.geckoview.AllowOrDeny
 import org.mozilla.geckoview.GeckoResult
 import java.util.WeakHashMap
@@ -53,17 +52,16 @@ object GeckoViewFactory {
         try {
             // uBlock Origin built-in extension expected at assets/ublock/
             // installBuiltIn installs from resource://android/assets/ublock/
-            WebExtensionController.getInstance(runtime).installBuiltIn("resource://android/assets/ublock/")
-                .then { extensions ->
-                    if (extensions.isNotEmpty()) {
+            runtime.webExtensionController.installBuiltIn("resource://android/assets/ublock/")
+                .accept(
+                    { _ ->
                         ublockInstalled = true
                         Log.d(TAG, "uBlock Origin installed successfully")
+                    },
+                    { error ->
+                        Log.w(TAG, "uBlock Origin installation failed: ${error?.message ?: "unknown error"}")
                     }
-                }
-                .exceptionally { error ->
-                    Log.w(TAG, "uBlock Origin installation failed: ${error.message}")
-                    null
-                }
+                )
         } catch (e: Throwable) {
             Log.w(TAG, "uBlock Origin installation error", e)
         }
@@ -182,16 +180,15 @@ object GeckoViewFactory {
         guards.remove(session)
     }
 
-    /** Find text in the current page using GeckoView 158 SessionFinder API. */
-    fun findInPage(session: GeckoSession, query: String, forward: Boolean = true, matchCase: Boolean = false): Boolean {
+    /** Find text in the current page using GeckoView SessionFinder API. */
+    fun findInPage(session: GeckoSession, query: String, forward: Boolean = true, matchCase: Boolean = false): GeckoResult<GeckoSession.FinderResult> {
         return try {
             val finder = session.finder
-            val flags = 0 or (if (forward) 0 else GeckoSession.FINDER_FIND_BACKWARDS)
-                        or (if (matchCase) GeckoSession.FINDER_FIND_MATCH_CASE else 0)
+            val flags = (if (forward) 0 else GeckoSession.FINDER_FIND_BACKWARDS) or (if (matchCase) GeckoSession.FINDER_FIND_MATCH_CASE else 0)
             finder.find(query, flags)
         } catch (e: Throwable) {
             Log.w(TAG, "findInPage failed", e)
-            false
+            GeckoResult.fromException(e)
         }
     }
 
