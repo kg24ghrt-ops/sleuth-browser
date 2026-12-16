@@ -3,9 +3,10 @@ package com.sleuth.browser
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import android.text.TextUtils
 import android.view.View
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.OnBackPressedDispatcher
 import androidx.appcompat.app.AppCompatActivity
 import com.sleuth.browser.browser.BrowserSettings
 import com.sleuth.browser.databinding.ActivityLoginBinding
@@ -69,6 +70,17 @@ class LoginActivity : AppCompatActivity() {
                 false
             }
         }
+
+        onBackPressedDispatcher.addCallback(object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (Sleuth.settings.isLocked) {
+                    moveTaskToBack(true)
+                } else {
+                    isEnabled = false
+                    onBackPressedDispatcher.onBackPressed()
+                }
+            }
+        })
     }
 
     private fun handleSetup(pin: String?) {
@@ -123,13 +135,5 @@ class LoginActivity : AppCompatActivity() {
         binding.loginError.visibility = View.VISIBLE
         binding.pinLayout.error = message
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
-    }
-
-    override fun onBackPressed() {
-        if (Sleuth.settings.isLocked) {
-            moveTaskToBack(true)
-        } else {
-            super.onBackPressed()
-        }
     }
 }
