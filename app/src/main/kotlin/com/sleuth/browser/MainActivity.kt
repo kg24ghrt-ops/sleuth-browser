@@ -485,9 +485,10 @@ class MainActivity : AppCompatActivity(), BrowserHost {
             .setPositiveButton(R.string.action_ok) { _, _ ->
                 val query = input.text?.toString()?.trim().orEmpty()
                 if (query.isBlank()) return@setPositiveButton
-                val found = GeckoViewFactory.findInPage(session, query)
-                if (!found) {
-                    Toast.makeText(this, R.string.status_no_matches, Toast.LENGTH_SHORT).show()
+                GeckoViewFactory.findInPage(session, query).accept { result ->
+                    if (result?.found != true) {
+                        Toast.makeText(this, R.string.status_no_matches, Toast.LENGTH_SHORT).show()
+                    }
                 }
             }
             .show()
