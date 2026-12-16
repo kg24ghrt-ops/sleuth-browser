@@ -29,9 +29,9 @@ class TabManager(
 
     val size: Int get() = tabs.size
 
-    fun newTab(url: String?): BrowserTab {
+    fun newTab(url: String?): BrowserTab? {
         val geckoView = GeckoViewFactory.create(context, settings, host)
-        val session = geckoView.session!!
+        val session = geckoView.session ?: return null
         val tab = BrowserTab(nextId++, geckoView, session)
         tabs.add(tab)
         while (tabs.size > maxTabs) {

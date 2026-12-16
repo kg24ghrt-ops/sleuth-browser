@@ -7,12 +7,24 @@ import com.sleuth.browser.browser.WebViewPreloader
 class SleuthApp : Application() {
     override fun onCreate() {
         super.onCreate()
-        Sleuth.init(this)
+        try {
+            Sleuth.init(this)
+        } catch (error: Throwable) {
+            // a failed database must never take the browser down
+        }
         // Initialize GeckoRuntime early so preloader can reuse it
-        GeckoViewFactory.init(this)
+        try {
+            GeckoViewFactory.init(this)
+        } catch (error: Throwable) {
+            // a failed engine init must never take the browser down
+        }
         if (Sleuth.settings.prewarm) {
             // start the browser engine while the first screen is still being built
-            WebViewPreloader.warm(this)
+            try {
+                WebViewPreloader.warm(this)
+            } catch (error: Throwable) {
+                // prewarm is best effort
+            }
         }
     }
 }

@@ -51,7 +51,7 @@ class BrowserSettings(context: Context) {
 
     /** Start the browser engine while the app is still opening. */
     var prewarm: Boolean
-        get() = prefs.getBoolean(KEY_PREWARM, true)
+        get() = prefs.getBoolean(KEY_PREWARM, false)
         set(value) = prefs.edit().putBoolean(KEY_PREWARM, value).apply()
 
     /** Stop running pages when the app is not in front. */
@@ -120,6 +120,16 @@ class BrowserSettings(context: Context) {
         get() = prefs.getString(KEY_HOME, "https://duckduckgo.com") ?: "https://duckduckgo.com"
         set(value) = prefs.edit().putString(KEY_HOME, value).apply()
 
+    /** True when a login PIN has been set and the browser is locked. */
+    var isLocked: Boolean
+        get() = prefs.getBoolean(KEY_LOCKED, false)
+        set(value) = prefs.edit().putBoolean(KEY_LOCKED, value).apply()
+
+    /** The stored login PIN (plain text, device-local only). */
+    var loginPin: String
+        get() = prefs.getString(KEY_LOGIN_PIN, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_LOGIN_PIN, value).apply()
+
     var blockedSites: Set<String>
         get() = prefs.getStringSet(KEY_BLOCKED_SITES, emptySet()) ?: emptySet()
         set(value) = prefs.edit().putStringSet(KEY_BLOCKED_SITES, value).apply()
@@ -160,5 +170,7 @@ class BrowserSettings(context: Context) {
         const val KEY_ARMED_CASE = "armed_case"
         const val KEY_HOME = "home_url"
         const val KEY_BLOCKED_SITES = "blocked_sites"
+        const val KEY_LOCKED = "locked"
+        const val KEY_LOGIN_PIN = "login_pin"
     }
 }

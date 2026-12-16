@@ -41,9 +41,16 @@ object GeckoViewFactory {
 
     fun init(context: Context) {
         if (geckoRuntime != null) return
-        geckoRuntime = GeckoRuntime.create(context)
+        geckoRuntime = try {
+            GeckoRuntime.create(context)
+        } catch (error: Throwable) {
+            Log.w(TAG, "Gecko runtime creation failed", error)
+            null
+        }
         // Auto-install uBlock Origin built-in extension
-        installUBlockOrigin(context)
+        if (geckoRuntime != null) {
+            installUBlockOrigin(context)
+        }
     }
 
     private fun installUBlockOrigin(context: Context) {

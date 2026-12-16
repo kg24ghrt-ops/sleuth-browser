@@ -131,9 +131,21 @@
     <string name="rules_title">Detective\'s rules</string>
     <string name="rules_body">Sleuth never talks. It does not ask questions, it does not offer help, it does not chat, and it never speaks aloud. You may speak a destination and it is treated exactly like a typed query — never as a conversation.\n\nThe browser records silently while a case is armed: pages visited, screenshots taken, notes written. Nothing is uploaded, nothing is shared, and the record stays on this device until you export it or wipe it.</string>
 
+    <!-- Login -->
+    <string name="login_title">Unlock Sleuth</string>
+    <string name="login_hint">Enter your PIN</string>
+    <string name="login_unlock">Unlock</string>
+    <string name="login_setup_title">Set up Sleuth</string>
+    <string name="login_setup_hint">Create a PIN</string>
+    <string name="login_setup_confirm">Confirm PIN</string>
+    <string name="login_setup_create">Create</string>
+    <string name="login_error_wrong">Wrong PIN</string>
+    <string name="login_error_no_match">PINs do not match</string>
+    <string name="login_error_too_short">PIN must be at least 4 digits</string>
+    <string name="login_locked">Sleuth is locked</string>
+
     <!-- Settings -->
-    <string name="pref_appearance">Appearance</string>
-    <string name="pref_dark_mode">Dark pages</string>
+    <string name="pref_appearance">Appearance</string>    <string name="pref_dark_mode">Dark pages</string>
     <string name="pref_dark_mode_summary">Force websites to render in dark mode</string>
     <string name="pref_font_size">Page text size</string>
     <string name="pref_search_engine">Search engine</string>

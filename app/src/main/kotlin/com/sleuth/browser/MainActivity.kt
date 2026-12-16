@@ -595,7 +595,7 @@ class MainActivity : AppCompatActivity(), BrowserHost {
     // -------------------------------------------------------------------- tabs
 
     private fun openInNewTab(url: String?, switchTo: Boolean = true) {
-        val tab = tabManager.newTab(url)
+        val tab = tabManager.newTab(url) ?: return
         val index = tabManager.indexOf(tab)
         if (switchTo) {
             attachTab(index)
