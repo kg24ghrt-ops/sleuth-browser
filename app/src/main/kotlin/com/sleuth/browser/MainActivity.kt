@@ -720,13 +720,23 @@ class MainActivity : AppCompatActivity(), BrowserHost {
         }
     }
 
-    @SuppressLint("SetJavaScriptEnabled")
     private fun captureFullPage() {
-        val session = tabManager.current()?.session ?: return
+        val geckoView = tabManager.current()?.geckoView ?: return
         Toast.makeText(this, R.string.status_capturing, Toast.LENGTH_SHORT).show()
-        // evaluateJavaScript not available in GeckoView 154
-        // Full page capture would need alternative approach
-        captureViewport()
+        // GeckoView captures the rendered web content natively; fall back to a
+        // viewport capture if the engine cannot produce a bitmap.
+        geckoView.capturePixels().accept { bitmap ->
+            if (bitmap != null) {
+                saveAndOpenCapture(bitmap)
+            } else {
+                captureViewport()
+            }
+        }
+    }
+
+    /** Saves a captured bitmap and opens it in the evidence lab. */
+    private fun saveAndOpenCapture(bitmap: Bitmap) {
+        openEvidenceLab(bitmap)
     }
 
     private fun openEvidenceLab(bitmap: Bitmap) {
@@ -829,13 +839,8 @@ class MainActivity : AppCompatActivity(), BrowserHost {
     }
 
     private fun recordVisitForCase(url: String, title: String) {
-        if (Sleuth.settings.incognito) return
-        val case = armedCaseCache ?: return
-        if (url == lastRecordedUrl) return
-        lastRecordedUrl = url
-        val token = ++extractionToken
-        // evaluateJavaScript not available in GeckoView 154
-        // Text extraction would need alternative approach
+        // Text extraction now arrives asynchronously from the guard content
+        // script via onPageText, so there is nothing to pull here.
     }
 
     override fun onProgressChanged(progress: Int) {
@@ -912,6 +917,35 @@ class MainActivity : AppCompatActivity(), BrowserHost {
     override fun onCanGoForwardChanged(canGoForward: Boolean) {
         this.canGoForward = canGoForward
         updateChrome()
+    }
+
+    override fun onProtectionCodes(url: String, codes: List<String>) {
+        // only reflect the page that is in front
+        if (url != currentUrl) return
+        protectionCodes = codes
+        updateProtectionIndicator()
+        val c = armedCaseCache
+        if (c != null && codes.isNotEmpty()) {
+            SleuthIO.execute {
+                Sleuth.repository.addEvidence(
+                    c.id, EvidenceType.PROTECTION,
+                    tabManager.current()?.title.orEmpty(), url,
+                    ProtectionProbe.describe(codes), "", ProtectionProbe.summary(codes)
+                )
+            }
+        }
+    }
+
+    override fun onPageText(url: String, text: String) {
+        if (url != currentUrl || url == lastRecordedUrl) return
+        lastRecordedUrl = url
+        val c = armedCaseCache ?: return
+        SleuthIO.execute {
+            Sleuth.repository.addEvidence(
+                c.id, EvidenceType.EXCERPT,
+                tabManager.current()?.title.orEmpty(), url, text, "", text
+            )
+        }
     }
 
     // ------------------------------------------------------------------ utils

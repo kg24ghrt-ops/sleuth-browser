@@ -4,7 +4,7 @@
 
 # Sleuth — a browser that never talks back
 
-**An Android WebView browser with real screenshots, a full evidence lab and a local case system.**
+**An Android Firefox (GeckoView) browser with real screenshots, a full evidence lab and a local case system.**
 Sleuth browses like any other browser. What makes it different is what it can *record* — and the
 fact that it will never start a conversation with you.
 
@@ -24,7 +24,7 @@ fact that it will never start a conversation with you.
 
 Most mobile browsers let you take a screenshot. Sleuth lets you **work a case**.
 
-You browse with a real Android WebView — tabs, history, bookmarks, downloads, incognito, find on
+You browse with a real Firefox engine (GeckoView) — tabs, history, bookmarks, downloads, incognito, find on
 page, desktop mode, share. Then you open a **case file**, arm it, and Sleuth starts writing the
 record down silently: every page visited, its text, every capture you take. When you are done you
 mark up the captures, file them as evidence and export a self contained report.
@@ -225,7 +225,7 @@ Dependabot keeps Gradle and the actions up to date.
 app/src/main/kotlin/com/sleuth/browser/
 ├── MainActivity.kt            the browser itself
 ├── Sleuth.kt                  shared singletons
-├── browser/                   URL rules, search engines, WebView factory, capture, storage
+├── browser/                   URL rules, search engines, GeckoView factory, capture, storage
 ├── data/                      SQLite record: cases, evidence, history, bookmarks, events
 └── ui/                        case screens, evidence lab, history, settings, report exporter
 app/src/test/kotlin/           JVM unit tests for the pure logic

@@ -536,6 +536,56 @@ object UnlockScript {
 
     // A light run only puts the lock back, it does not go looking for tricks.
     if (!LIGHT && TOP) idle(sweep);
+
+    // Report the protection codes the guard recorded and a short excerpt of the
+    // page text to the host after the page loads. Content scripts cannot be
+    // polled by the host, so the page reports once it is ready. This is what
+    // lets Sleuth show the protection shield and file case evidence without
+    // ever exposing a bridge into the page.
+    if (!LIGHT && TOP) {
+      var sleuthReport = function () {
+        try {
+          var codes = '';
+          try { if (state && state[CODES]) codes = String(state[CODES] || ''); } catch (e) {}
+          var text = '';
+          try {
+            var root = document.body || document.documentElement;
+            if (root) {
+              var walker = document.createTreeWalker(root, 4, null, false);
+              var parts = [], total = 0, limit = 2000, node;
+              while ((node = walker.nextNode())) {
+                var value = node.nodeValue;
+                if (!value) continue;
+                var t = value.replace(/\s+/g, ' ');
+                if (!t) continue;
+                if (total + t.length > limit) {
+                  parts.push(t.substring(0, limit - total));
+                  break;
+                }
+                parts.push(t);
+                total += t.length;
+                if (total >= limit) break;
+              }
+              text = parts.join('').trim();
+            }
+          } catch (e) {}
+          try {
+            browser.runtime.sendMessage({
+              kind: 'sleuth',
+              codes: codes,
+              text: text,
+              url: String(location.href || ''),
+              title: String(document.title || '')
+            });
+          } catch (e) {}
+        } catch (e) {}
+      };
+      if (document.readyState === 'loading') {
+        window.addEventListener('load', function () { setTimeout(sleuthReport, 300); });
+      } else {
+        setTimeout(sleuthReport, 300);
+      }
+    }
   } catch (e) {}
 
 try {

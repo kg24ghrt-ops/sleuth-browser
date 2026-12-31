@@ -77,8 +77,9 @@ class TabManager(
     }
 
     fun refreshGuards() {
+        GeckoViewFactory.resetGuardSessions()
         for (tab in tabsSnapshot()) {
-            GeckoViewFactory.installUnlock(tab.session, settings)
+            GeckoViewFactory.installUnlock(tab.session, settings, host)
         }
     }
 

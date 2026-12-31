@@ -1,0 +1,9 @@
+{
+  "manifest_version": 2,
+  "name": "Sleuth Guard",
+  "version": "1.0",
+  "description": "Sleuth page guard, protection probe and page-text capture content script",
+  "content_scripts": [],
+  "permissions": [],
+  "optional_permissions": []
+}
