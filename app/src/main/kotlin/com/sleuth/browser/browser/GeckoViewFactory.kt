@@ -87,9 +87,9 @@ object GeckoViewFactory {
         if (ublockInstalled) return
         val runtime = geckoRuntime ?: return
         try {
-            // uBlock Origin built-in extension expected at assets/ublock/
-            // installBuiltIn installs from resource://android/assets/ublock/
-            runtime.webExtensionController.installBuiltIn("resource://android/assets/ublock/")
+            // uBlock Origin built-in extension packaged as assets/ublock.xpi
+            // installBuiltIn installs from resource://android/assets/ublock.xpi
+            runtime.webExtensionController.installBuiltIn("resource://android/assets/ublock.xpi")
                 .accept(
                     { _ ->
                         ublockInstalled = true
