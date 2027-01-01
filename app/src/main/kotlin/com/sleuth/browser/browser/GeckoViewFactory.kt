@@ -10,6 +10,9 @@ import org.mozilla.geckoview.GeckoSessionSettings
 import org.mozilla.geckoview.GeckoView
 import org.mozilla.geckoview.AllowOrDeny
 import org.mozilla.geckoview.GeckoResult
+import org.mozilla.geckoview.WebExtension
+import org.mozilla.geckoview.WebExtension.MessageDelegate
+import org.mozilla.geckoview.WebExtension.MessageSender
 import java.util.WeakHashMap
 
 interface BrowserHost {
@@ -24,6 +27,10 @@ interface BrowserHost {
     fun onExternalUrl(url: String): Boolean
     fun onCanGoBackChanged(canGoBack: Boolean)
     fun onCanGoForwardChanged(canGoForward: Boolean)
+    /** The guard caught protection tricks on this page; refresh the shield and file evidence. */
+    fun onProtectionCodes(url: String, codes: List<String>)
+    /** The page's text excerpt, for an armed case file. */
+    fun onPageText(url: String, text: String)
 }
 
 object GeckoViewFactory {
@@ -33,6 +40,12 @@ object GeckoViewFactory {
     private var geckoRuntime: GeckoRuntime? = null
     private var ublockInstalled = false
     private val guards = WeakHashMap<GeckoSession, String>()
+
+    /** The built-in Sleuth Guard extension, installed once at runtime start. */
+    private var sleuthExtension: WebExtension? = null
+    private var sleuthInstalled = false
+    /** Sessions that already have the guard content script injected. */
+    private val guardInstalledSessions = mutableSetOf<GeckoSession>()
 
     const val DESKTOP_UA =
         "Mozilla/5.0 (X11; Linux x86_64; rv:123.0) Gecko/20100101 Firefox/123.0"
@@ -44,6 +57,30 @@ object GeckoViewFactory {
         geckoRuntime = GeckoRuntime.create(context)
         // Auto-install uBlock Origin built-in extension
         installUBlockOrigin(context)
+        // Auto-install the Sleuth Guard built-in WebExtension (content scripts)
+        installSleuthExtension(context)
+    }
+
+    private fun installSleuthExtension(context: Context) {
+        if (sleuthInstalled) return
+        val runtime = geckoRuntime ?: return
+        try {
+            // Built-in extension at assets/sleuth/, exposed as
+            // resource://android/assets/sleuth/
+            runtime.webExtensionController.installBuiltIn("resource://android/assets/sleuth/")
+                .accept(
+                    { ext ->
+                        sleuthExtension = ext
+                        sleuthInstalled = true
+                        Log.d(TAG, "Sleuth Guard extension installed")
+                    },
+                    { error ->
+                        Log.w(TAG, "Sleuth Guard extension installation failed: ${error?.message ?: "unknown error"}")
+                    }
+                )
+        } catch (e: Throwable) {
+            Log.w(TAG, "Sleuth Guard extension installation error", e)
+        }
     }
 
     private fun installUBlockOrigin(context: Context) {
@@ -101,7 +138,7 @@ object GeckoViewFactory {
         // Content blocking via session's useTrackingProtection
         sessionSettings.useTrackingProtection = settings.blockTrackers
 
-        installUnlock(session, settings)
+        installUnlock(session, settings, host)
 
         // Delegates are interfaces in GeckoView 158 - implement without ()
         session.progressDelegate = object : GeckoSession.ProgressDelegate {
@@ -167,17 +204,61 @@ object GeckoViewFactory {
         }
     }
 
-    fun installUnlock(session: GeckoSession, settings: BrowserSettings) {
-        if (!settings.overrideProtections) return
+    /** Clears per-session injection tracking so the next refresh re-injects with current settings. */
+    fun resetGuardSessions() {
+        guardInstalledSessions.clear()
+    }
+
+    fun installUnlock(
+        session: GeckoSession,
+        settings: BrowserSettings,
+        host: BrowserHost
+    ) {
+        if (!settings.overrideProtections) {
+            guardInstalledSessions.remove(session)
+            return
+        }
+        val ext = sleuthExtension ?: return
+        if (session in guardInstalledSessions) return
         val script = UnlockScript.forBypassed(settings.bypassedSites)
         guards[session] = script
+        // GeckoView's industry-standard JS injection: a WebExtension content
+        // script, registered per session, that runs the guard and reports
+        // protection codes and page text back through browser.runtime messages.
+        session.getWebExtensionController().setMessageDelegate(
+            ext,
+            object : MessageDelegate {
+                override fun onMessage(
+                    url: String,
+                    message: Any,
+                    sender: MessageSender
+                ): GeckoResult<Any?>? {
+                    onSleuthMessage(sender, message, host)
+                    return GeckoResult.fromValue(null)
+                }
+            },
+            script
+        )
+        guardInstalledSessions.add(session)
+    }
 
-        // evaluateJavaScript not available in GeckoView 158
-        // Content scripts would need to be registered via WebExtension
+    private fun onSleuthMessage(sender: MessageSender?, message: Any?, host: BrowserHost) {
+        val map = message as? Map<*, *> ?: return
+        if (map["kind"] != "sleuth") return
+        val pageUrl = sender?.url ?: ""
+        val codes = ProtectionProbe.codes(map["codes"]?.toString())
+        if (codes.isNotEmpty()) {
+            host.onProtectionCodes(pageUrl, codes)
+        }
+        val text = map["text"]?.toString() ?: ""
+        if (text.isNotBlank()) {
+            host.onPageText(pageUrl, text)
+        }
     }
 
     fun removeUnlock(session: GeckoSession) {
         guards.remove(session)
+        guardInstalledSessions.remove(session)
     }
 
     /** Find text in the current page using GeckoView SessionFinder API. */
